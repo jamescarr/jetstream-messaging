@@ -1,0 +1,35 @@
+{
+  "name": "file-trash-service",
+  "version": "1.0.0",
+  "description": "Event-driven file trash service using NATS JetStream",
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "dev:publisher": "tsx watch src/publisher/index.ts",
+    "dev:subscriber": "tsx watch src/subscriber/index.ts",
+    "dev:audit-logger": "tsx watch src/audit-logger/index.ts",
+    "dev:analytics": "tsx watch src/analytics/index.ts",
+    "start:publisher": "node dist/publisher/index.js",
+    "start:subscriber": "node dist/subscriber/index.js",
+    "start:audit-logger": "node dist/audit-logger/index.js",
+    "start:analytics": "node dist/analytics/index.js",
+    "lint": "eslint src/**/*.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "nats": "^2.28.2",
+    "pg": "^8.13.1",
+    "uuid": "^10.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.5",
+    "@types/pg": "^8.11.10",
+    "@types/uuid": "^10.0.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
+

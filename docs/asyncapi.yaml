@@ -1,0 +1,278 @@
+asyncapi: 3.0.0
+info:
+  title: File Trash Service
+  version: 1.0.0
+  description: |
+    Event-driven file trash service that processes file deletion events 
+    and manages the trash lifecycle for users.
+    
+    ## Overview
+    This service subscribes to `FileDeletedEvent` messages, records deleted files 
+    in a database for the owning user, and emits `FilePlacedInTrashEvent` messages 
+    to notify downstream services.
+    
+    ## Architecture
+    - **Publisher**: Generates FileDeletedEvent every second (demo/simulation)
+    - **Subscriber**: Consumes FileDeletedEvent, stores in PostgreSQL, emits FilePlacedInTrashEvent
+  contact:
+    name: Platform Team
+    email: platform@example.com
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  development:
+    host: localhost:4222
+    protocol: nats
+    description: Local NATS server for development
+  production:
+    host: nats.example.com:4222
+    protocol: nats
+    description: Production NATS cluster
+
+defaultContentType: application/json
+
+channels:
+  filesDeleted:
+    address: files.deleted
+    messages:
+      FileDeletedEvent:
+        $ref: '#/components/messages/FileDeletedEvent'
+    description: |
+      Channel for file deletion events. Published when a user deletes a file.
+    bindings:
+      nats:
+        jetstream:
+          stream: FILE_EVENTS
+
+  filesTrashed:
+    address: files.trashed
+    messages:
+      FilePlacedInTrashEvent:
+        $ref: '#/components/messages/FilePlacedInTrashEvent'
+    description: |
+      Channel for file trashed events. Published after a deleted file is 
+      recorded in the trash and scheduled for permanent deletion.
+    bindings:
+      nats:
+        jetstream:
+          stream: FILE_EVENTS
+
+operations:
+  publishFileDeleted:
+    action: send
+    channel:
+      $ref: '#/channels/filesDeleted'
+    summary: Publish a file deleted event
+    description: |
+      Publishes an event when a user deletes a file. This triggers the 
+      trash processing workflow.
+    messages:
+      - $ref: '#/channels/filesDeleted/messages/FileDeletedEvent'
+
+  receiveFileDeleted:
+    action: receive
+    channel:
+      $ref: '#/channels/filesDeleted'
+    summary: Receive file deleted events for processing
+    description: |
+      Subscribes to file deletion events to process them. Upon receiving,
+      the service records the file in the trashed_files table and emits
+      a FilePlacedInTrashEvent.
+    messages:
+      - $ref: '#/channels/filesDeleted/messages/FileDeletedEvent'
+
+  publishFileTrashed:
+    action: send
+    channel:
+      $ref: '#/channels/filesTrashed'
+    summary: Publish a file placed in trash event
+    description: |
+      Published after successfully processing a file deletion. Contains
+      the trash record ID and expiration date for the trashed file.
+    messages:
+      - $ref: '#/channels/filesTrashed/messages/FilePlacedInTrashEvent'
+
+components:
+  messages:
+    FileDeletedEvent:
+      name: FileDeletedEvent
+      title: File Deleted Event
+      summary: Event emitted when a user deletes a file
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/FileDeletedEventPayload'
+      examples:
+        - name: PDF Document Deleted
+          summary: Example of a PDF file being deleted
+          payload:
+            eventId: "550e8400-e29b-41d4-a716-446655440000"
+            eventType: "FileDeletedEvent"
+            timestamp: "2026-01-20T10:30:00Z"
+            data:
+              fileId: "660e8400-e29b-41d4-a716-446655440001"
+              fileName: "report.pdf"
+              filePath: "/users/user-001/documents/report.pdf"
+              fileSize: 1024000
+              mimeType: "application/pdf"
+              userId: "user-001"
+              deletedAt: "2026-01-20T10:30:00Z"
+
+    FilePlacedInTrashEvent:
+      name: FilePlacedInTrashEvent
+      title: File Placed In Trash Event
+      summary: Event emitted after a deleted file is recorded in trash
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/FilePlacedInTrashEventPayload'
+      examples:
+        - name: PDF Document Trashed
+          summary: Example of a PDF file being placed in trash
+          payload:
+            eventId: "770e8400-e29b-41d4-a716-446655440002"
+            eventType: "FilePlacedInTrashEvent"
+            timestamp: "2026-01-20T10:30:01Z"
+            data:
+              trashId: "880e8400-e29b-41d4-a716-446655440003"
+              fileId: "660e8400-e29b-41d4-a716-446655440001"
+              fileName: "report.pdf"
+              filePath: "/users/user-001/documents/report.pdf"
+              fileSize: 1024000
+              mimeType: "application/pdf"
+              userId: "user-001"
+              trashedAt: "2026-01-20T10:30:00Z"
+              expiresAt: "2026-02-19T10:30:00Z"
+              originalEventId: "550e8400-e29b-41d4-a716-446655440000"
+
+  schemas:
+    FileDeletedEventPayload:
+      type: object
+      required:
+        - eventId
+        - eventType
+        - timestamp
+        - data
+      properties:
+        eventId:
+          type: string
+          format: uuid
+          description: Unique identifier for this event
+        eventType:
+          type: string
+          const: FileDeletedEvent
+          description: Type discriminator for the event
+        timestamp:
+          type: string
+          format: date-time
+          description: ISO 8601 timestamp when the event was created
+        data:
+          type: object
+          required:
+            - fileId
+            - fileName
+            - filePath
+            - fileSize
+            - mimeType
+            - userId
+            - deletedAt
+          properties:
+            fileId:
+              type: string
+              format: uuid
+              description: Unique identifier of the deleted file
+            fileName:
+              type: string
+              description: Name of the file including extension
+              example: "report.pdf"
+            filePath:
+              type: string
+              description: Original path of the file in the user's storage
+              example: "/users/user-001/documents/report.pdf"
+            fileSize:
+              type: integer
+              minimum: 0
+              description: Size of the file in bytes
+            mimeType:
+              type: string
+              description: MIME type of the file
+              example: "application/pdf"
+            userId:
+              type: string
+              description: Identifier of the user who owned the file
+            deletedAt:
+              type: string
+              format: date-time
+              description: Timestamp when the file was deleted
+
+    FilePlacedInTrashEventPayload:
+      type: object
+      required:
+        - eventId
+        - eventType
+        - timestamp
+        - data
+      properties:
+        eventId:
+          type: string
+          format: uuid
+          description: Unique identifier for this event
+        eventType:
+          type: string
+          const: FilePlacedInTrashEvent
+          description: Type discriminator for the event
+        timestamp:
+          type: string
+          format: date-time
+          description: ISO 8601 timestamp when the event was created
+        data:
+          type: object
+          required:
+            - trashId
+            - fileId
+            - fileName
+            - filePath
+            - fileSize
+            - mimeType
+            - userId
+            - trashedAt
+            - expiresAt
+            - originalEventId
+          properties:
+            trashId:
+              type: string
+              format: uuid
+              description: Unique identifier for the trash record
+            fileId:
+              type: string
+              format: uuid
+              description: Unique identifier of the trashed file
+            fileName:
+              type: string
+              description: Name of the file including extension
+            filePath:
+              type: string
+              description: Original path of the file
+            fileSize:
+              type: integer
+              minimum: 0
+              description: Size of the file in bytes
+            mimeType:
+              type: string
+              description: MIME type of the file
+            userId:
+              type: string
+              description: Identifier of the user who owns the trashed file
+            trashedAt:
+              type: string
+              format: date-time
+              description: Timestamp when the file was moved to trash
+            expiresAt:
+              type: string
+              format: date-time
+              description: Timestamp when the file will be permanently deleted
+            originalEventId:
+              type: string
+              format: uuid
+              description: Event ID of the original FileDeletedEvent that triggered this
+
