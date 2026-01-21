@@ -1,10 +1,12 @@
 # File Trash Service
 
 An event-driven file trash service demonstrating messaging patterns with **NATS JetStream**, **TypeScript**, and **AsyncAPI** documentation.
+Basically represents a system where files might be deleted and show up in a trashcan view like
+on google drive or drop box.
 
 ## Overview
 
-This project demonstrates **Enterprise Integration Patterns** using NATS JetStream:
+This project demonstrates messaging patterns using NATS JetStream:
 
 | Service | Pattern | Description |
 |---------|---------|-------------|
@@ -30,16 +32,6 @@ This project demonstrates **Enterprise Integration Patterns** using NATS JetStre
     FilePlacedInTrashEvent ────────▶│  files.> wildcard │
         files.trashed               └─────────────────┘
 ```
-
-## Tech Stack
-
-- **Runtime**: Node.js 22+ with TypeScript
-- **Package Manager**: pnpm
-- **Messaging**: NATS with JetStream
-- **Database**: PostgreSQL 16
-- **Documentation**: AsyncAPI 3.0
-- **Container**: Docker Compose
-- **Task Runner**: Just
 
 ## Quick Start
 
