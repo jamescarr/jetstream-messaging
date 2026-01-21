@@ -1,7 +1,7 @@
 services:
   nats:
     image: nats:2.10-alpine
-    container_name: file-trash-nats
+    container_name: jetstream-patterns-nats
     ports:
       - "4222:4222"   # Client connections
       - "8222:8222"   # HTTP monitoring
@@ -16,7 +16,7 @@ services:
 
   postgres:
     image: postgres:16-alpine
-    container_name: file-trash-postgres
+    container_name: jetstream-patterns-postgres
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
@@ -37,7 +37,7 @@ services:
       context: .
       dockerfile: Dockerfile
       target: publisher
-    container_name: file-trash-publisher
+    container_name: jetstream-patterns-publisher
     environment:
       NATS_URL: nats://nats:4222
     depends_on:
@@ -50,7 +50,7 @@ services:
       context: .
       dockerfile: Dockerfile
       target: subscriber
-    container_name: file-trash-subscriber
+    container_name: jetstream-patterns-subscriber
     environment:
       NATS_URL: nats://nats:4222
       DB_HOST: postgres
@@ -68,7 +68,7 @@ services:
   # AsyncAPI documentation server
   asyncapi-studio:
     image: asyncapi/studio:latest
-    container_name: file-trash-asyncapi-studio
+    container_name: jetstream-patterns-asyncapi-studio
     ports:
       - "8080:80"
     volumes:

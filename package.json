@@ -1,7 +1,7 @@
 {
-  "name": "file-trash-service",
+  "name": "jetstream-patterns",
   "version": "1.0.0",
-  "description": "Event-driven file trash service using NATS JetStream",
+  "description": "Enterprise Integration Patterns with NATS JetStream and TypeScript",
   "type": "module",
   "scripts": {
     "build": "tsc",

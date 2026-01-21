@@ -1,8 +1,8 @@
-# File Trash Service
+# JetStream Patterns
 
-An event-driven file trash service demonstrating messaging patterns with **NATS JetStream**, **TypeScript**, and **AsyncAPI** documentation.
-Basically represents a system where files might be deleted and show up in a trashcan view like
-on google drive or drop box.
+**Enterprise Integration Patterns** implemented with **NATS JetStream**, **TypeScript**, and **AsyncAPI**.
+
+Uses a file-trash scenario (like Google Drive or Dropbox trash) as the domain example.
 
 ## Overview
 
@@ -77,7 +77,7 @@ just dev-publisher
 ## Project Structure
 
 ```
-file-trash-service/
+jetstream-patterns/
 ├── docs/
 │   └── asyncapi.yaml         # AsyncAPI documentation
 ├── migrations/
